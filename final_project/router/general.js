@@ -86,5 +86,54 @@ public_users.get('/review/:isbn', (req, res) => {
 
     return res.json(reviews);
 });
+const axios = require('axios');
+
+const bookApi = axios.create({
+    baseURL: 'http://127.0.0.1:5000',
+    timeout: 5000,
+    proxy: false,
+    maxRedirects: 0,
+    validateStatus: () => true
+});
+
+async function sendBookApiResponse(res, path) {
+    let response;
+
+    try {
+        response = await bookApi.get(path);
+    } catch {
+        return res.status(502).json({ message: 'Could not reach the books API.' });
+    }
+
+    return res.status(response.status).json(response.data);
+}
+
+function bookLookupPath(req, res, route, value) {
+    if (value === '.' || value === '..') {
+        return res.status(400).json({ message: 'Invalid search value.' });
+    }
+
+    return sendBookApiResponse(res, `${route}/${encodeURIComponent(value)}`);
+}
+
+// Task 10: Get all books.
+public_users.get('/async/books', (req, res) => {
+    return sendBookApiResponse(res, '/');
+});
+
+// Task 11: Get a book by ISBN.
+public_users.get('/async/isbn/:isbn', (req, res) => {
+    return bookLookupPath(req, res, '/isbn', req.params.isbn);
+});
+
+// Task 12: Find books by author.
+public_users.get('/async/author/:author', (req, res) => {
+    return bookLookupPath(req, res, '/author', req.params.author);
+});
+
+// Task 13: Find books by title.
+public_users.get('/async/title/:title', (req, res) => {
+    return bookLookupPath(req, res, '/title', req.params.title);
+});
 
 module.exports.general = public_users;

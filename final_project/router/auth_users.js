@@ -61,9 +61,32 @@ regd_users.post("/login", (req,res) => {
 });
 
 // Add a book review
-regd_users.put("/auth/review/:isbn", (req, res) => {
-  //Write your code here
-  return res.status(300).json({message: "Yet to be implemented"});
+regd_users.put('/auth/review/:isbn', (req, res) => {
+    const { isbn } = req.params;
+    const { review } = req.query;
+
+    if (!Object.prototype.hasOwnProperty.call(books, isbn)) {
+        return res.status(404).json({ message: 'Book not found.' });
+    }
+
+    if (typeof review !== 'string' || !review.trim()) {
+        return res.status(400).json({ message: 'Review is required.' });
+    }
+
+    const username = req.user.username;
+    const reviews = books[isbn].reviews;
+    const exists = Object.prototype.hasOwnProperty.call(reviews, username);
+
+    Object.defineProperty(reviews, username, {
+        value: review.trim(),
+        writable: true,
+        enumerable: true,
+        configurable: true
+    });
+
+    return res.status(exists ? 200 : 201).json({
+        message: exists ? 'Review updated.' : 'Review added.'
+    });
 });
 
 module.exports.authenticated = regd_users;
